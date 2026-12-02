@@ -1,8 +1,10 @@
 package com.campusgame.world.interior;
 
 import com.campusgame.entities.Player;
+import com.campusgame.interaction.Interactable;
 import com.campusgame.map.data.EntranceData;
 import com.campusgame.renderer.Camera;
+import com.campusgame.school.ClassActivityStation;
 import java.awt.*;
 
 /**
@@ -31,6 +33,13 @@ public class InteriorRenderer {
 
         // 2. Rooms
         for (InteriorRoom room : scene.rooms) drawRoom(g, room, camera);
+
+        // 2.5 Interactive class / activity stations
+        for (Interactable st : scene.stations) {
+            if (st instanceof ClassActivityStation cas) {
+                drawStation(g, cas, camera);
+            }
+        }
 
         // 3. Player — drawn between rooms and exit markers so it
         //    appears on top of the floor but under the exit overlay
@@ -72,6 +81,29 @@ public class InteriorRenderer {
         g.fillRoundRect(lx - 5, ly - 13, lw + 10, 17, 4, 4);
         g.setColor(new Color(50, 40, 30, 200));
         g.drawString(room.displayName, lx, ly);
+    }
+
+    private void drawStation(Graphics2D g, ClassActivityStation st, Camera camera) {
+        int sx = camera.worldToScreenX(st.getWorldX());
+        int sz = camera.worldToScreenY(st.getWorldZ());
+
+        Color c = st.getMarkerColor();
+        g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 75));
+        g.fillOval(sx - 24, sz - 24, 48, 48);
+
+        g.setColor(c);
+        g.setStroke(new BasicStroke(2f));
+        g.drawOval(sx - 24, sz - 24, 48, 48);
+        g.fillRoundRect(sx - 10, sz - 10, 20, 20, 5, 5);
+        g.setStroke(new BasicStroke(1f));
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 10));
+        FontMetrics fm = g.getFontMetrics();
+        int lw = fm.stringWidth(st.getLabel());
+        g.setColor(new Color(0, 0, 0, 140));
+        g.fillRoundRect(sx - lw / 2 - 4, sz - 42, lw + 8, 15, 4, 4);
+        g.setColor(Color.WHITE);
+        g.drawString(st.getLabel(), sx - lw / 2, sz - 31);
     }
 
     private void drawExit(Graphics2D g, EntranceData exit, Camera camera) {

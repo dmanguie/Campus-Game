@@ -34,6 +34,7 @@ public class EditorMode implements Renameable {
     private int nameCounter     = 1;
     private int pathNameCounter = 1;
     private int entranceCounter = 1;
+    private Runnable onEntrancesChanged = null;
 
     // Pass the registry in so the editor knows which scene IDs exist
     public EditorMode(CampusMap campusMap, Camera camera,
@@ -45,9 +46,20 @@ public class EditorMode implements Renameable {
         if (lr != null) { loadedMeta = lr.meta; }
         for (BuildingData b : campusMap.getMutableBuildings())
             if (b.name.startsWith("NEW BLDG")) nameCounter++;
-        for (EntranceData e : campusMap.getEntrances())
-            if (e.id.startsWith("entrance_")) entranceCounter++;
+        for (EntranceData e : campusMap.getEntrances()) {
+            if (e.id.startsWith("entrance_")) {
+                try {
+                    int num = Integer.parseInt(e.id.substring("entrance_".length()));
+                    if (num >= entranceCounter) entranceCounter = num + 1;
+                } catch (NumberFormatException ignored) {
+                    entranceCounter++;
+                }
+            }
+        }
     }
+
+    public void setOnEntrancesChanged(Runnable callback) { this.onEntrancesChanged = callback; }
+    private void notifyEntrancesChanged() { if (onEntrancesChanged != null) onEntrancesChanged.run(); }
 
     public void        toggleEditor() { state.toggle(); }
     public boolean     isActive()     { return state.isActive(); }
@@ -187,8 +199,11 @@ public class EditorMode implements Renameable {
         EditorState.EntranceEditState ee = state.getEntranceEdit();
         if (ee.selected == null) return;
         ee.selected.interiorSceneId = sceneId;
+        ee.selected.interiorSpawnX = 0f;
+        ee.selected.interiorSpawnZ = 0f;
         ee.closePicker();
         autoSave();
+        notifyEntrancesChanged();
         state.showStatus("Assigned scene \"" + sceneId + "\" to " + ee.selected.id);
     }
 
@@ -333,6 +348,7 @@ public class EditorMode implements Renameable {
                 if (ee.dragging) {
                     ee.dragging = false;
                     autoSave();
+                    notifyEntrancesChanged();
                     state.showStatus("Entrance moved — C=assign scene | Del=delete");
                 }
             }
@@ -379,7 +395,7 @@ public class EditorMode implements Renameable {
                 newId, label, label,
                 wx, wz,
                 "",             // interiorSceneId — assign with C
-                wx, wz + 50f,
+                0f, 0f,         // 0,0 = use interior scene's defaultSpawnX/Z
                 wx, wz + 70f);
         newEntrance.triggerRadius = 55f;
 
@@ -387,6 +403,7 @@ public class EditorMode implements Renameable {
         ee.selected = newEntrance;
         ee.dragging = false;
         autoSave();
+        notifyEntrancesChanged();
         state.showStatus("Placed " + newId + " — press C to assign a scene");
     }
 
@@ -397,6 +414,7 @@ public class EditorMode implements Renameable {
         state.showStatus("Deleted entrance: " + ee.selected.id);
         ee.clear();
         autoSave();
+        notifyEntrancesChanged();
     }
 
     /** Returns the picker row index under the given screen pixel, or -1. */
@@ -435,8 +453,14 @@ public class EditorMode implements Renameable {
     private String nearestBuildingName(float wx, float wz) {
         String best = "Building"; float bestDist2 = Float.MAX_VALUE;
         for (BuildingData b : campusMap.getMutableBuildings()) {
-            float cx = b.isPolygon() ? b.x : b.x + b.width / 2f;
-            float cz = b.isPolygon() ? b.z : b.z + b.depth / 2f;
+            float cx, cz;
+            if (b.isPolygon()) {
+                cx = (min(b.polygonX) + max(b.polygonX)) / 2f;
+                cz = (min(b.polygonZ) + max(b.polygonZ)) / 2f;
+            } else {
+                cx = b.x + b.width / 2f;
+                cz = b.z + b.depth / 2f;
+            }
             float d2 = (wx - cx) * (wx - cx) + (wz - cz) * (wz - cz);
             if (d2 < bestDist2) { bestDist2 = d2; best = b.name; }
         }

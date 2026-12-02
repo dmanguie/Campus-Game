@@ -11,7 +11,9 @@ import com.campusgame.map.data.PathData;
 import com.campusgame.renderer.projection.ProjectionMode;
 import com.campusgame.renderer.projection.RenderObject;
 import com.campusgame.world.interior.InteriorManager;
+import com.campusgame.editor.EditorMode;
 import com.campusgame.editor.InteriorEditorOverlayRenderer;
+import com.campusgame.school.SchoolHudRenderer;
 
 import javax.swing.*;
 import java.awt.*;
@@ -38,6 +40,8 @@ public class Renderer extends JPanel {
     private InteractionSystem     interactionSystem = null;
     private InteractionPrompt     interactionPrompt = null;
     private InteriorEditorOverlayRenderer interiorEditorOverlay = null;
+    private SchoolHudRenderer             schoolHudRenderer     = null;
+    private EditorMode                    editorMode            = null;
 
     private BufferedImage backBuffer;
     private Graphics2D    bg;
@@ -67,6 +71,8 @@ public class Renderer extends JPanel {
     public void setInteriorEditorOverlay(InteriorEditorOverlayRenderer o) {
         this.interiorEditorOverlay = o;
     }
+    public void setSchoolHudRenderer(SchoolHudRenderer h) { this.schoolHudRenderer = h; }
+    public void setEditorMode(EditorMode e)               { this.editorMode        = e; }
 
     private com.campusgame.editor.ControlsOverlay controlsOverlay = null;
     public void setControlsOverlay(com.campusgame.editor.ControlsOverlay o) {
@@ -119,8 +125,12 @@ public class Renderer extends JPanel {
         }
 
         // ── Layer 5: Editor overlay ───────────────────────────────────
-// ── Layer 5b: Controls overlay (F2/F3) ────────────────────────────
         if (editorOverlay != null) editorOverlay.draw(bg, getWidth(), getHeight());
+
+        // ── Layer 5a: School HUD (gameplay only) ──────────────────────
+        if (schoolHudRenderer != null && (editorMode == null || !editorMode.isActive())) {
+            schoolHudRenderer.draw(bg, getWidth(), getHeight());
+        }
 
 // ── Layer 5b: Controls overlay (F2/F3) ────────────────────────────────
         if (controlsOverlay != null) controlsOverlay.draw(bg, getWidth(), getHeight());

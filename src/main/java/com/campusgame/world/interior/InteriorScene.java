@@ -1,5 +1,6 @@
 package com.campusgame.world.interior;
 
+import com.campusgame.interaction.Interactable;
 import com.campusgame.map.data.EntranceData;
 import java.awt.Color;
 import java.util.ArrayList;
@@ -25,8 +26,9 @@ public class InteriorScene {
     public float defaultSpawnX;
     public float defaultSpawnZ;
 
-    public final List<InteriorRoom>  rooms = new ArrayList<>();
-    public final List<EntranceData>  exits = new ArrayList<>();
+    public final List<InteriorRoom>  rooms    = new ArrayList<>();
+    public final List<EntranceData>  exits    = new ArrayList<>();
+    public final List<Interactable>  stations = new ArrayList<>();
 
     public InteriorScene(String id, String displayName,
                          float width, float height,
@@ -40,6 +42,7 @@ public class InteriorScene {
         this.defaultSpawnZ   = height * 0.85f;
     }
 
-    public void addRoom(InteriorRoom room) { rooms.add(room); }
-    public void addExit(EntranceData exit) { exits.add(exit); }
+    public void addRoom(InteriorRoom room)      { rooms.add(room); }
+    public void addExit(EntranceData exit)      { exits.add(exit); }
+    public void addStation(Interactable st)     { stations.add(st); }
 }

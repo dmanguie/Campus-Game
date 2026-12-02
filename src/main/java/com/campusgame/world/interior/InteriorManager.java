@@ -97,6 +97,7 @@ public class InteriorManager {
         exitTriggers.clear();
         for (EntranceData exit : currentScene.exits)
             exitTriggers.add(new ExitTrigger(exit));
+        exitTriggers.addAll(currentScene.stations);
         interactionSystem.setInteractables(exitTriggers);
 
         pendingEntrance = null;
